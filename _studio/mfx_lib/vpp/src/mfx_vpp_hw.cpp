@@ -5555,22 +5555,33 @@ mfxStatus ValidateParams(mfxVideoParam *par, mfxVppCaps *caps, VideoCORE *core, 
             {
                 bool bVerticalRotation       = false;
                 mfxExtVPPRotation* extRotate = nullptr;
-                if (!caps->uSuperResolution)
+#ifdef ONEVPL_EXPERIMENTAL
+                const bool isNpuSr =
+                    extSr->SRAlgorithm == MFX_AI_SUPER_RESOLUTION_ALGORITHM_XPU_SPEED;
+#else
+                const bool isNpuSr = false;
+#endif
+                // Algorithm 3 is selected and constrained by the dedicated
+                // SR-NPU model caps. Do not gate it with legacy GPU SR caps.
+                if (!isNpuSr && !caps->uSuperResolution)
                 {
                     sts = GetWorstSts(sts, MFX_ERR_UNSUPPORTED);
                 }
                 bool isFormatSupported = false;
-                if (CommonCaps::IsSrAYUVorYUY2FormatSupported(core->GetHWType()))
+                if (!isNpuSr && CommonCaps::IsSrAYUVorYUY2FormatSupported(core->GetHWType()))
                 {
                     // Check for supported formats when hardware supports AYUV and YUY2
                     isFormatSupported = (par->vpp.In.FourCC == MFX_FOURCC_AYUV && par->vpp.Out.FourCC == MFX_FOURCC_AYUV) ||
                         (par->vpp.In.FourCC == MFX_FOURCC_YUY2 && par->vpp.Out.FourCC == MFX_FOURCC_YUY2);
                 }
                 // Always check NV12/BGRA formats regardless of hardware support
-                isFormatSupported = isFormatSupported ||
-                    (par->vpp.In.FourCC == MFX_FOURCC_NV12 && (par->vpp.Out.FourCC == MFX_FOURCC_NV12 || par->vpp.Out.FourCC == MFX_FOURCC_BGRA));
+                if (!isNpuSr)
+                {
+                    isFormatSupported = isFormatSupported ||
+                        (par->vpp.In.FourCC == MFX_FOURCC_NV12 && (par->vpp.Out.FourCC == MFX_FOURCC_NV12 || par->vpp.Out.FourCC == MFX_FOURCC_BGRA));
+                }
 
-                if (!isFormatSupported)
+                if (!isNpuSr && !isFormatSupported)
                 {
                     sts = GetWorstSts(sts, MFX_ERR_UNSUPPORTED);
                 }
@@ -5622,6 +5633,22 @@ mfxStatus ValidateParams(mfxVideoParam *par, mfxVppCaps *caps, VideoCORE *core, 
                 mfxU32 inputHeight = std::min(par->vpp.In.Height, par->vpp.In.CropH);
                 mfxU32 outputWidth = bVerticalRotation ? std::min(par->vpp.Out.Height, par->vpp.Out.CropH) : std::min(par->vpp.Out.Width, par->vpp.Out.CropW);
                 mfxU32 outputHeight = bVerticalRotation ? std::min(par->vpp.Out.Width, par->vpp.Out.CropW) : std::min(par->vpp.Out.Height, par->vpp.Out.CropH);
+#ifdef ONEVPL_EXPERIMENTAL
+                if (isNpuSr)
+                {
+                    if (extSr->SRMode != MFX_AI_SUPER_RESOLUTION_MODE_DEFAULT ||
+                        !caps->uSrNpuSuperResolution ||
+                        par->vpp.In.FourCC != MFX_FOURCC_NV12 ||
+                        par->vpp.Out.FourCC != MFX_FOURCC_NV12 ||
+                        (caps->uSrNpuMinInWidth != 0 && inputWidth < caps->uSrNpuMinInWidth) ||
+                        (caps->uSrNpuMinInHeight != 0 && inputHeight < caps->uSrNpuMinInHeight) ||
+                        (caps->uSrNpuMaxInWidth != 0 && inputWidth > caps->uSrNpuMaxInWidth) ||
+                        (caps->uSrNpuMaxInHeight != 0 && inputHeight > caps->uSrNpuMaxInHeight))
+                    {
+                        sts = GetWorstSts(sts, MFX_ERR_UNSUPPORTED);
+                    }
+                }
+#endif
                 //add rotation support next
                 mfxF32 fScaleX = (mfxF32)outputWidth / inputWidth;
                 mfxF32 fScaleY = (mfxF32)outputHeight / inputHeight;

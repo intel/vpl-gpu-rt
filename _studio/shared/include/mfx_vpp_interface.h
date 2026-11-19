@@ -218,6 +218,15 @@ namespace MfxHwVideoProcessing
         mfxU32 uSrMaxInWidth;
         mfxU32 uSrMaxInHeight;
 
+        // Concrete SR NPU SR3 slim capability.  Kept separate from generic SR
+        // caps so future SR NPU models can be added without changing
+        // the meaning of uSuperResolution.
+        mfxU32 uSrNpuSuperResolution;
+        mfxU32 uSrNpuMinInWidth;
+        mfxU32 uSrNpuMinInHeight;
+        mfxU32 uSrNpuMaxInWidth;
+        mfxU32 uSrNpuMaxInHeight;
+
         mfxVppCaps()
             : uAdvancedDI(0)
             , uSimpleDI(0)
@@ -257,6 +266,11 @@ namespace MfxHwVideoProcessing
             , uSuperResolution(0)
             , uSrMaxInWidth(0)
             , uSrMaxInHeight(0)
+            , uSrNpuSuperResolution(0)
+            , uSrNpuMinInWidth(0)
+            , uSrNpuMinInHeight(0)
+            , uSrNpuMaxInWidth(0)
+            , uSrNpuMaxInHeight(0)
         {
             memset(&cameraCaps, 0, sizeof(CameraCaps));
         };
