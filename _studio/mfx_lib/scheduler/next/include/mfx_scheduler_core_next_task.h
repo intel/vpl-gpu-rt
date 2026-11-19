@@ -169,9 +169,9 @@ private:
     // prevent task creation on the stack.
     MFX_SCHEDULER_TASK(mfxU32 taskID, mfxSchedulerCoreNext *m_pSchedulerCore);
 
-    // Declare assignment operator to avoid
-    // assignment of object by accident.
-    MFX_SCHEDULER_TASK & operator = (MFX_SCHEDULER_TASK &);
+    // Tasks are pooled and own scheduler links, so copying is never valid.
+    MFX_SCHEDULER_TASK(const MFX_SCHEDULER_TASK &) = delete;
+    MFX_SCHEDULER_TASK & operator = (const MFX_SCHEDULER_TASK &) = delete;
 };
 
 // Get the number of task allocated
