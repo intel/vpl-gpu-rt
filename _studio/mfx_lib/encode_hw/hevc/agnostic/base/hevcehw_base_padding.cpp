@@ -29,7 +29,6 @@ namespace HEVCEHW
         bool Padding::IsPaddingNeeded(StorageRW& global, StorageRW& local)
         {
             auto& par = Glob::VideoParam::Get(global);
-            auto& fi = par.mfx.FrameInfo;
             PPS& pps = Glob::PPS::Get(global);
             const mfxExtHEVCParam& HEVCParam = ExtBuffer::Get(par);
             const mfxExtCodingOption& CO = ExtBuffer::Get(par);
@@ -45,18 +44,21 @@ namespace HEVCEHW
                 (par.mfx.RateControlMethod == MFX_RATECONTROL_QVBR ||
                  par.mfx.RateControlMethod == MFX_RATECONTROL_VBR ||
                  par.mfx.RateControlMethod == MFX_RATECONTROL_VCM));
-            bool hasCrop = (HEVCParam.PicHeightInLumaSamples - fi.CropH - fi.CropY) > 0;
-            return bIsNV12 && bIsVC && bIsUnaligned && !bIsMultiTile && !isTCBRC && !hasCrop;
+            // The driver pads from the coded height alone (no crop in DDI), so pad the header whenever the driver will
+            return bIsNV12 && bIsVC && bIsUnaligned && !bIsMultiTile && !isTCBRC;
         }
 
         void Padding::InsertFramePadding(StorageRW& global)
         {
+            auto& fi = Glob::VideoParam::Get(global).mfx.FrameInfo;
             SPS& sps = Glob::SPS::Get(global);
             mfxU16 SubHeightC[4] = { 1,2,1,1 };
             mfxU16 cropUnitY = SubHeightC[sps.chroma_format_idc];
-            sps.conf_win_bottom_offset = (mfx::align2_value(sps.pic_height_in_luma_samples, 16u) - sps.pic_height_in_luma_samples) / cropUnitY;
+            mfxU32 paddedHeight = mfx::align2_value(sps.pic_height_in_luma_samples, 16u);
+            // Keep the rows the coded height already crops
+            sps.conf_win_bottom_offset = (paddedHeight - fi.CropH - fi.CropY) / cropUnitY;
             sps.conformance_window_flag = 1;
-            sps.pic_height_in_luma_samples = mfx::align2_value(sps.pic_height_in_luma_samples, 16u);
+            sps.pic_height_in_luma_samples = paddedHeight;
         }
 
         void Padding::ResetFramePadding(StorageRW& global)
