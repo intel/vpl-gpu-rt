@@ -306,7 +306,7 @@ mfxStatus mfxDefaultAllocatorVAAPI::ReallocFrameHW(mfxHDL pthis, mfxFrameSurface
     mfxWideHWFrameAllocator *self = reinterpret_cast<mfxWideHWFrameAllocator*>(pthis);
 
     auto it = std::find_if(std::begin(self->m_frameHandles), std::end(self->m_frameHandles),
-                            [va_surf](mfxHDL hndl){ return hndl && *(reinterpret_cast<vaapiMemIdInt *>(hndl))->m_surface == *va_surf; });
+                            [va_surf](mfxHDL hndl){ auto* mid = reinterpret_cast<vaapiMemIdInt *>(hndl); return hndl && mid->m_surface && *mid->m_surface == *va_surf; });
 
     MFX_CHECK(it != std::end(self->m_frameHandles), MFX_ERR_MEMORY_ALLOC);
 

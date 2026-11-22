@@ -30,7 +30,7 @@ File Name: mfx_trace_dump_common.cpp
 
 #include "mfx_trace_dump.h"
 
-std::string DumpContext::dump(const std::string structName, const mfxBitstream& bitstream)
+std::string DumpContext::dump(const std::string& structName, const mfxBitstream& bitstream)
 {
     std::string str = "mfxBitstream " + structName + " : addr[" + ToHexFormatString(&bitstream) + "]" + " size[" + ToString(sizeof(bitstream)) + "]" + "\n";
     str += structName + ".EncryptedData=" + ToString(bitstream.EncryptedData) + "\n";
@@ -50,7 +50,7 @@ std::string DumpContext::dump(const std::string structName, const mfxBitstream& 
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtBuffer& extBuffer)
+std::string DumpContext::dump(const std::string& structName, const mfxExtBuffer& extBuffer)
 {
     std::string str;
     std::string bufid_str = GetBufferIdInString(extBuffer.BufferId);

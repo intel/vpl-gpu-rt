@@ -1531,6 +1531,12 @@ mfxFrameSurface1* SurfaceSource::GetDecoderSurface(UMC::FrameMemID index)
         return nullptr;
     }
 
+    if (!m_vpl_cache_decoder_surfaces)
+    {
+        std::ignore = MFX_STS_TRACE(MFX_ERR_NOT_INITIALIZED);
+        return nullptr;
+    }
+
     mfxFrameSurface1* surf = (*m_vpl_cache_decoder_surfaces)->FindSurface(it->second);
     if (m_sw_fallback_sys_mem)
     {

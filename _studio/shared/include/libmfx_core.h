@@ -801,13 +801,13 @@ public:
         {
             m_num_to_revoke += num_to_revoke;
 
-            DecomitSurfaces(lock);
+            DecomitSurfaces(std::move(lock));
         }
 
         return MFX_ERR_NONE;
     }
 
-    void DecomitSurfaces(std::unique_lock<std::mutex>& outer_lock)
+    void DecomitSurfaces(std::unique_lock<std::mutex>&& outer_lock)
     {
         // Actual delete will happen after mutex unlock
         std::list<SurfaceHolder> surfaces_to_decommit;

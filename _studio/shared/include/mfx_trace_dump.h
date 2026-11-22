@@ -65,7 +65,7 @@ using LongTermRefList = std::remove_extent<decltype(mfxExtAVCRefListCtrl::Reject
     ( std::ostringstream() << std::hex << PointerToHexString((void*)(x)) ) ).str() )
 
 #define DEFINE_DUMP_FUNCTION(type) \
-    std::string dump(const std::string structName, const type & var);
+    std::string dump(const std::string& structName, const type & var);
 
 enum eDumpContect {
     DUMPCONTEXT_MFX,
@@ -141,14 +141,14 @@ public:
     inline const char* get_type(){ return typeid(T).name(); }
 
     template<typename T>
-    std::string dump(const std::string structName, const T&)
+    std::string dump(const std::string& structName, const T&)
     {
         return static_cast < std::ostringstream const & >
             (std::ostringstream() << "Not support dump " << get_type<T>() << "!!!").str();
     }
 
     template<typename T>
-    inline std::string dump_mfxExtParams(const std::string structName, const T& _struct)
+    inline std::string dump_mfxExtParams(const std::string& structName, const T& _struct)
     {
         std::string str;
         std::string name;

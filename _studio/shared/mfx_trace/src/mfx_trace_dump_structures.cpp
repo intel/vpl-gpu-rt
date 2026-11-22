@@ -30,7 +30,7 @@ File Name: mfx_trace_dump_structures.cpp
 
 #include "mfx_trace_dump.h"
 
-std::string DumpContext::dump(const std::string structName, const mfxEncodeCtrl& EncodeCtrl)
+std::string DumpContext::dump(const std::string& structName, const mfxEncodeCtrl& EncodeCtrl)
 {
     std::string str = "mfxEncodeCtrl " + structName + " : addr[" + ToHexFormatString(&EncodeCtrl) + "]" + " size[" + ToString(sizeof(EncodeCtrl)) + "]" + "\n";
     str += dump(structName + ".Header", EncodeCtrl.Header) + "\n";
@@ -47,7 +47,7 @@ std::string DumpContext::dump(const std::string structName, const mfxEncodeCtrl&
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxVideoParam& videoParam)
+std::string DumpContext::dump(const std::string& structName, const mfxVideoParam& videoParam)
 {
     std::string str = "mfxVideoParam " + structName + " : addr[" + ToHexFormatString(&videoParam) + "]" + " size[" + ToString(sizeof(videoParam)) + "]" + "\n";
     str += structName + ".AllocId=" + ToString(videoParam.AllocId) + "\n";
@@ -63,7 +63,7 @@ std::string DumpContext::dump(const std::string structName, const mfxVideoParam&
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxInfoMFX& mfx)
+std::string DumpContext::dump(const std::string& structName, const mfxInfoMFX& mfx)
 {
     std::string str;
     str += structName + ".reserved[]=" + DUMP_RESERVED_ARRAY(mfx.reserved) + "\n";
@@ -114,7 +114,7 @@ std::string DumpContext::dump(const std::string structName, const mfxInfoMFX& mf
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxInfoVPP& vpp)
+std::string DumpContext::dump(const std::string& structName, const mfxInfoVPP& vpp)
 {
     std::string str;
     str += structName + ".reserved[]=" + DUMP_RESERVED_ARRAY(vpp.reserved) + "\n";
@@ -123,7 +123,7 @@ std::string DumpContext::dump(const std::string structName, const mfxInfoVPP& vp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxFrameAllocRequest& frameAllocRequest)
+std::string DumpContext::dump(const std::string& structName, const mfxFrameAllocRequest& frameAllocRequest)
 {
     std::string str = "mfxFrameAllocRequest " + structName + " : addr[" + ToHexFormatString(&frameAllocRequest) + "]" + " size[" + ToString(sizeof(frameAllocRequest)) + "]" + "\n";
     str += structName + ".AllocId=" + ToString(frameAllocRequest.AllocId) + "\n";
@@ -137,7 +137,7 @@ std::string DumpContext::dump(const std::string structName, const mfxFrameAllocR
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxFrameInfo& info)
+std::string DumpContext::dump(const std::string& structName, const mfxFrameInfo& info)
 {
     std::string str;
     str += structName + ".reserved=" + DUMP_RESERVED_ARRAY(info.reserved) + "\n";
@@ -166,7 +166,7 @@ std::string DumpContext::dump(const std::string structName, const mfxFrameInfo& 
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxFrameId& frame)
+std::string DumpContext::dump(const std::string& structName, const mfxFrameId& frame)
 {
     std::string str;
     str += structName + ".TemporalId=" + ToString(frame.TemporalId) + "\n";
@@ -177,7 +177,7 @@ std::string DumpContext::dump(const std::string structName, const mfxFrameId& fr
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxFrameSurface1& frameSurface1)
+std::string DumpContext::dump(const std::string& structName, const mfxFrameSurface1& frameSurface1)
 {
     std::string str = "mfxFrameSurface1 " + structName + " : addr[" + ToHexFormatString(&frameSurface1) + "]" + " size[" + ToString(sizeof(frameSurface1)) + "]" + "\n";
     str += structName + ".FrameInterface=" + ToHexFormatString(frameSurface1.FrameInterface) + "\n";
@@ -188,7 +188,7 @@ std::string DumpContext::dump(const std::string structName, const mfxFrameSurfac
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxFrameData& frameData)
+std::string DumpContext::dump(const std::string& structName, const mfxFrameData& frameData)
 {
     std::string str;
     str += dump_mfxExtParams(structName, frameData);
@@ -232,7 +232,7 @@ std::string DumpContext::dump(const std::string structName, const mfxFrameData& 
 }
 
 //ExtendedBuffer
-std::string DumpContext::dump(const std::string structName, const mfxExtCodingOption& _struct)
+std::string DumpContext::dump(const std::string& structName, const mfxExtCodingOption& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -266,7 +266,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtCodingOp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtCodingOption2& _struct)
+std::string DumpContext::dump(const std::string& structName, const mfxExtCodingOption2& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -302,7 +302,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtCodingOp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtCodingOption3& _struct)
+std::string DumpContext::dump(const std::string& structName, const mfxExtCodingOption3& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -360,7 +360,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtCodingOp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtEncoderResetOption& _struct)
+std::string DumpContext::dump(const std::string& structName, const mfxExtEncoderResetOption& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -369,7 +369,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtEncoderR
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const LongTermRefList& longTermRefList)
+std::string DumpContext::dump(const std::string& structName, const LongTermRefList& longTermRefList)
 {
     std::string str;
     str += structName + ".FrameOrder=" + ToString(longTermRefList.FrameOrder) + "\n";
@@ -380,7 +380,7 @@ std::string DumpContext::dump(const std::string structName, const LongTermRefLis
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtAVCRefListCtrl& ExtAVCRefListCtrl)
+std::string DumpContext::dump(const std::string& structName, const mfxExtAVCRefListCtrl& ExtAVCRefListCtrl)
 {
     std::string str;
     str += dump(structName + ".Header", ExtAVCRefListCtrl.Header) + "\n";
@@ -421,7 +421,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtAVCRefLi
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtAvcTemporalLayers& ExtAvcTemporalLayers)
+std::string DumpContext::dump(const std::string& structName, const mfxExtAvcTemporalLayers& ExtAvcTemporalLayers)
 {
     std::string str;
     str += dump(structName + ".Header", ExtAvcTemporalLayers.Header) + "\n";
@@ -432,7 +432,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtAvcTempo
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtAVCEncodedFrameInfo& ExtAVCEncodedFrameInfo)
+std::string DumpContext::dump(const std::string& structName, const mfxExtAVCEncodedFrameInfo& ExtAVCEncodedFrameInfo)
 {
     std::string str;
     str += dump(structName + ".Header", ExtAVCEncodedFrameInfo.Header) + "\n";
@@ -449,7 +449,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtAVCEncod
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtAVCRefLists& ExtAVCRefLists)
+std::string DumpContext::dump(const std::string& structName, const mfxExtAVCRefLists& ExtAVCRefLists)
 {
     std::string str;
     str += dump(structName + ".Header", ExtAVCRefLists.Header) + "\n";
@@ -461,7 +461,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtAVCRefLi
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPDenoise& ExtVPPDenoise)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPDenoise& ExtVPPDenoise)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPDenoise.Header) + "\n";
@@ -469,7 +469,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPDenoi
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPDetail& ExtVPPDetail)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPDetail& ExtVPPDetail)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPDetail.Header) + "\n";
@@ -477,7 +477,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPDetai
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPProcAmp& ExtVPPProcAmp)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPProcAmp& ExtVPPProcAmp)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPProcAmp.Header) + "\n";
@@ -488,7 +488,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPProcA
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtCodingOptionSPSPPS& ExtCodingOptionSPSPPS)
+std::string DumpContext::dump(const std::string& structName, const mfxExtCodingOptionSPSPPS& ExtCodingOptionSPSPPS)
 {
     std::string str;
     str += dump(structName + ".Header", ExtCodingOptionSPSPPS.Header) + "\n";
@@ -501,7 +501,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtCodingOp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVideoSignalInfo& ExtVideoSignalInfo)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVideoSignalInfo& ExtVideoSignalInfo)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVideoSignalInfo.Header) + "\n";
@@ -514,7 +514,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVideoSig
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPDoUse& ExtVPPDoUse)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPDoUse& ExtVPPDoUse)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPDoUse.Header) + "\n";
@@ -523,7 +523,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPDoUse
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtPictureTimingSEI& ExtPictureTimingSEI)
+std::string DumpContext::dump(const std::string& structName, const mfxExtPictureTimingSEI& ExtPictureTimingSEI)
 {
     std::string str;
     str += dump(structName + ".Header", ExtPictureTimingSEI.Header) + "\n";
@@ -576,7 +576,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtPictureT
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPComposite& ExtVPPComposite)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPComposite& ExtVPPComposite)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPComposite.Header) + "\n";
@@ -593,7 +593,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPCompo
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPVideoSignalInfo& ExtVPPVideoSignalInfo)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPVideoSignalInfo& ExtVPPVideoSignalInfo)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPVideoSignalInfo.Header) + "\n";
@@ -610,7 +610,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPVideo
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPDeinterlacing& ExtVPPDeinterlacing)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPDeinterlacing& ExtVPPDeinterlacing)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPDeinterlacing.Header) + "\n";
@@ -621,7 +621,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPDeint
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtHEVCTiles& ExtHEVCTiles)
+std::string DumpContext::dump(const std::string& structName, const mfxExtHEVCTiles& ExtHEVCTiles)
 {
     std::string str;
     str += dump(structName + ".Header", ExtHEVCTiles.Header) + "\n";
@@ -631,7 +631,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtHEVCTile
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtHEVCParam& _struct)
+std::string DumpContext::dump(const std::string& structName, const mfxExtHEVCParam& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -645,7 +645,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtHEVCPara
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtHEVCRegion& ExtHEVCRegion)
+std::string DumpContext::dump(const std::string& structName, const mfxExtHEVCRegion& ExtHEVCRegion)
 {
     std::string str;
     str += dump(structName + ".Header", ExtHEVCRegion.Header) + "\n";
@@ -656,7 +656,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtHEVCRegi
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtDecodedFrameInfo& ExtDecodedFrameInfo)
+std::string DumpContext::dump(const std::string& structName, const mfxExtDecodedFrameInfo& ExtDecodedFrameInfo)
 {
     std::string str;
     str += dump(structName + ".Header", ExtDecodedFrameInfo.Header) + "\n";
@@ -665,7 +665,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtDecodedF
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtTimeCode& ExtTimeCode)
+std::string DumpContext::dump(const std::string& structName, const mfxExtTimeCode& ExtTimeCode)
 {
     std::string str;
     str += dump(structName + ".Header", ExtTimeCode.Header) + "\n";
@@ -678,7 +678,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtTimeCode
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtPredWeightTable& ExtPredWeightTable)
+std::string DumpContext::dump(const std::string& structName, const mfxExtPredWeightTable& ExtPredWeightTable)
 {
     std::string str;
     str += dump(structName + ".Header", ExtPredWeightTable.Header) + "\n";
@@ -696,7 +696,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtPredWeig
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtEncoderCapability& ExtEncoderCapability)
+std::string DumpContext::dump(const std::string& structName, const mfxExtEncoderCapability& ExtEncoderCapability)
 {
     std::string str;
     str += dump(structName + ".Header", ExtEncoderCapability.Header) + "\n";
@@ -705,7 +705,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtEncoderC
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtDirtyRect& ExtDirtyRect)
+std::string DumpContext::dump(const std::string& structName, const mfxExtDirtyRect& ExtDirtyRect)
 {
     std::string str;
     str += dump(structName + ".Header", ExtDirtyRect.Header) + "\n";
@@ -715,7 +715,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtDirtyRec
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtMoveRect& ExtMoveRect)
+std::string DumpContext::dump(const std::string& structName, const mfxExtMoveRect& ExtMoveRect)
 {
     std::string str;
     str += dump(structName + ".Header", ExtMoveRect.Header) + "\n";
@@ -725,7 +725,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtMoveRect
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPFrameRateConversion& ExtVPPFrameRateConversion)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPFrameRateConversion& ExtVPPFrameRateConversion)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPFrameRateConversion.Header) + "\n";
@@ -735,7 +735,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPFrame
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPImageStab& ExtVPPImageStab)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPImageStab& ExtVPPImageStab)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPImageStab.Header) + "\n";
@@ -744,7 +744,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPImage
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtEncoderROI& ExtEncoderROI)
+std::string DumpContext::dump(const std::string& structName, const mfxExtEncoderROI& ExtEncoderROI)
 {
     std::string str;
     str += dump(structName + ".Header", ExtEncoderROI.Header) + "\n";
@@ -767,7 +767,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtEncoderR
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtCodingOptionVPS& ExtCodingOptionVPS)
+std::string DumpContext::dump(const std::string& structName, const mfxExtCodingOptionVPS& ExtCodingOptionVPS)
 {
     std::string str;
     str += dump(structName + ".Header", ExtCodingOptionVPS.Header) + "\n";
@@ -779,7 +779,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtCodingOp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtVPPRotation& ExtVPPRotation)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtVPPRotation& ExtVPPRotation)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPRotation.Header) + "\n";
@@ -788,7 +788,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtVPPRota
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtEncodedSlicesInfo& ExtEncodedSlicesInfo)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtEncodedSlicesInfo& ExtEncodedSlicesInfo)
 {
     std::string str;
     str += dump(structName + ".Header", ExtEncodedSlicesInfo.Header) + "\n";
@@ -802,7 +802,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtEncoded
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtVPPScaling& ExtVPPScaling)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtVPPScaling& ExtVPPScaling)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPScaling.Header) + "\n";
@@ -811,7 +811,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtVPPScal
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPMirroring& ExtVPPMirroring)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPMirroring& ExtVPPMirroring)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPMirroring.Header) + "\n";
@@ -820,7 +820,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPMirro
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtMVOverPicBoundaries& ExtMVOverPicBoundaries)
+std::string DumpContext::dump(const std::string& structName, const mfxExtMVOverPicBoundaries& ExtMVOverPicBoundaries)
 {
     std::string str;
     str += dump(structName + ".Header", ExtMVOverPicBoundaries.Header) + "\n";
@@ -832,7 +832,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtMVOverPi
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtVPPColorFill& ExtVPPColorFill)
+std::string DumpContext::dump(const std::string& structName, const mfxExtVPPColorFill& ExtVPPColorFill)
 {
     std::string str;
     str += dump(structName + ".Header", ExtVPPColorFill.Header) + "\n";
@@ -841,7 +841,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtVPPColor
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtDecVideoProcessing& ExtDecVideoProcessing)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtDecVideoProcessing& ExtDecVideoProcessing)
 {
     std::string str;
     /* IN structures */
@@ -868,7 +868,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtDecVide
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtMBQP& ExtMBQP)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtMBQP& ExtMBQP)
 {
     std::string str;
     str += dump(structName + ".Header", ExtMBQP.Header) + "\n";
@@ -882,7 +882,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtMBQP& E
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtEncoderIPCMArea& ExtEncoderIPCMArea)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtEncoderIPCMArea& ExtEncoderIPCMArea)
 {
     std::string str;
     str += dump(structName + ".Header", ExtEncoderIPCMArea.Header) + "\n";
@@ -905,7 +905,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtEncoder
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtInsertHeaders& ExtInsertHeaders)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtInsertHeaders& ExtInsertHeaders)
 {
     std::string str;
     str += dump(structName + ".Header", ExtInsertHeaders.Header) + "\n";
@@ -914,7 +914,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtInsertH
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtDecodeErrorReport& ExtDecodeErrorReport)
+std::string DumpContext::dump(const std::string& structName, const mfxExtDecodeErrorReport& ExtDecodeErrorReport)
 {
     std::string str;
     str += dump(structName + ".Header", ExtDecodeErrorReport.Header) + "\n";
@@ -923,7 +923,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtDecodeEr
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtMasteringDisplayColourVolume& _struct) {
+std::string DumpContext::dump(const std::string& structName, const  mfxExtMasteringDisplayColourVolume& _struct) {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
     str += structName + ".InsertPayloadToggle=" + ToString(_struct.InsertPayloadToggle) + "\n";
@@ -940,7 +940,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtMasteri
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtContentLightLevelInfo& _struct) {
+std::string DumpContext::dump(const std::string& structName, const  mfxExtContentLightLevelInfo& _struct) {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
     str += structName + ".InsertPayloadToggle=" + ToString(_struct.InsertPayloadToggle) + "\n";
@@ -951,7 +951,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtContent
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtEncodedUnitsInfo& _struct) {
+std::string DumpContext::dump(const std::string& structName, const  mfxExtEncodedUnitsInfo& _struct) {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
     str += structName + ".NumUnitsAlloc=" + ToString(_struct.NumUnitsAlloc) + "\n";
@@ -976,7 +976,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtEncoded
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtColorConversion& ExtColorConversion) {
+std::string DumpContext::dump(const std::string& structName, const mfxExtColorConversion& ExtColorConversion) {
     std::string str;
     str += dump(structName + ".Header", ExtColorConversion.Header) + "\n";
     str += structName + ".ChromaSiting=" + ToString(ExtColorConversion.ChromaSiting) + "\n";
@@ -984,7 +984,7 @@ std::string DumpContext::dump(const std::string structName, const mfxExtColorCon
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtVppMctf& _struct) {
+std::string DumpContext::dump(const std::string& structName, const  mfxExtVppMctf& _struct) {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
     str += structName + ".FilterStrength=" + ToString(_struct.FilterStrength) + "\n";
@@ -992,7 +992,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtVppMctf
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtVP9Segmentation& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtVP9Segmentation& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -1014,7 +1014,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtVP9Segm
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxVP9SegmentParam& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxVP9SegmentParam& _struct)
 {
     std::string str;
     DUMP_FIELD(FeatureEnabled);
@@ -1024,7 +1024,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxVP9Segment
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtVP9TemporalLayers& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtVP9TemporalLayers& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -1037,7 +1037,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtVP9Temp
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxVP9TemporalLayer& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxVP9TemporalLayer& _struct)
 {
     std::string str;
     DUMP_FIELD(FrameRateScale);
@@ -1045,7 +1045,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxVP9Tempora
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtVP9Param& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtVP9Param& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -1063,7 +1063,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtVP9Para
 }
 
 #if defined(ONEVPL_EXPERIMENTAL)
-std::string DumpContext::dump(const std::string structName, const  mfxExtQualityInfoMode& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtQualityInfoMode& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -1073,7 +1073,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtQuality
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtQualityInfoOutput& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtQualityInfoOutput& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -1085,7 +1085,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtQuality
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtAV1ScreenContentTools& _struct)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtAV1ScreenContentTools& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
@@ -1096,7 +1096,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtAV1Scre
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const  mfxExtAlphaChannelEncCtrl& ExtAlphaCtrl)
+std::string DumpContext::dump(const std::string& structName, const  mfxExtAlphaChannelEncCtrl& ExtAlphaCtrl)
 {
     std::string str;
     str += dump(structName + ".Header", ExtAlphaCtrl.Header) + "\n";
@@ -1107,7 +1107,7 @@ std::string DumpContext::dump(const std::string structName, const  mfxExtAlphaCh
     return str;
 }
 
-std::string DumpContext::dump(const std::string structName, const mfxExtAIEncCtrl& _struct)
+std::string DumpContext::dump(const std::string& structName, const mfxExtAIEncCtrl& _struct)
 {
     std::string str;
     str += dump(structName + ".Header", _struct.Header) + "\n";
