@@ -1679,8 +1679,9 @@ typedef struct {
     */
     mfxU16      ExtBRC;
     /*!
-       Specifies the depth of the look ahead rate control algorithm. The depth value is the number of frames that the encoder analyzes before encoding. Values are in the 10 to 100 range, inclusive.
-       To instruct the encoder to use the default value the application should zero this field.
+       Specifies the depth of the look ahead rate control algorithm. The depth value is the number of frames that the encoder analyzes before encoding.
+       Non-zero values are clipped to a minimum of 8 and a maximum dynamically adjusted from 127 based on encoder configurations such as
+       AsyncDepth and GopRefDist. To disable look ahead, the application should set this field to 0.
     */
     mfxU16      LookAheadDepth;
     /*!
@@ -2154,13 +2155,15 @@ enum {
     /*!
        This extended buffer defines video signal type. See the mfxExtVideoSignalInfo structure for details. The application can attach this
        buffer to the mfxVideoParam structure for the input of video processing if the input video signal information changes in sequence
-       base.
+       base. For encoding, the application can attach this buffer to the mfxVideoParam structure for encoding initialization to describe
+       the range of the RGB input surface.
     */
     MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN            = MFX_MAKEFOURCC('V','S','I','I'),
     /*!
        This extended buffer defines video signal type. See the mfxExtVideoSignalInfo structure for details. The application can attach this
        buffer to the mfxVideoParam structure for the output of video processing if the output video signal information changes in sequence
-       base.
+       base. For encoding, the application can attach this buffer to the mfxVideoParam structure for encoding initialization to describe
+       the video signal information of the encoded output.
     */
     MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT           = MFX_MAKEFOURCC('V','S','I','O'),
     /*!
@@ -3095,11 +3098,22 @@ MFX_PACK_BEGIN_USUAL_STRUCT()
 
    @note If ColourDescriptionPresent is zero, the color description information (including ColourPrimaries, TransferCharacteristics,
          and MatrixCoefficients) does not present in the bitstream.
+
+   For RGB input encoding, the Header.BufferId selects what the structure describes:
+   @li MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN - The RGB input surface. Only VideoFullRange is used. The default is full range.
+   @li MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT - The encoded output. VideoFullRange, ColourDescriptionPresent, ColourPrimaries,
+       TransferCharacteristics, and MatrixCoefficients are used. The default is studio range.
+   @li MFX_EXTBUFF_VIDEO_SIGNAL_INFO - The encoded output, same as MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT. The input is treated as full range.
+       Provided for backward compatibility.
+
+   @note MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN and MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT must be attached together, or
+         MFX_EXTBUFF_VIDEO_SIGNAL_INFO must be attached alone. Other combinations are rejected.
 */
 typedef struct {
-    mfxExtBuffer    Header; /*!< Extension buffer header. Header.BufferId must be equal to MFX_EXTBUFF_VIDEO_SIGNAL_INFO. */
+    mfxExtBuffer    Header; /*!< Extension buffer header. Header.BufferId must be one of MFX_EXTBUFF_VIDEO_SIGNAL_INFO,
+                                 MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN or MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT. */
     mfxU16          VideoFormat;
-    mfxU16          VideoFullRange;
+    mfxU16          VideoFullRange; /*!< Sample value range: 0 for studio (limited) range, 1 for full range. */
     mfxU16          ColourDescriptionPresent;
     mfxU16          ColourPrimaries;
     mfxU16          TransferCharacteristics;
@@ -3632,7 +3646,8 @@ MFX_PACK_END()
 enum {
     MFX_TRANSFERMATRIX_UNKNOWN = 0, /*!< Transfer matrix is not specified */
     MFX_TRANSFERMATRIX_BT709   = 1, /*!< Transfer matrix from ITU-R BT.709 standard. */
-    MFX_TRANSFERMATRIX_BT601   = 2  /*!< Transfer matrix from ITU-R BT.601 standard. */
+    MFX_TRANSFERMATRIX_BT601   = 2, /*!< Transfer matrix from ITU-R BT.601 standard. */
+    MFX_TRANSFERMATRIX_BT2020  = 9  /*!< Transfer matrix from ITU-R BT.2020 standard. */
 };
 
 /*! The NominalRange enumerator itemizes pixel's value nominal range. */
