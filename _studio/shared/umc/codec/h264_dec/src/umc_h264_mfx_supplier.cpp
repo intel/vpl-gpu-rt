@@ -1204,13 +1204,15 @@ mfxStatus MFX_Utility::Query(VideoCORE *core, mfxVideoParam *in, mfxVideoParam *
             sts = MFX_ERR_UNSUPPORTED;
         }
 
+        int codecProfile = in->mfx.CodecProfile & 0xFF;
+        // MVC decode is not supported on Linux; on Windows the driver removed the MVC decode modes from Xe3 on.
+        if (    ((codecProfile == MFX_PROFILE_AVC_STEREO_HIGH) ||
+                 (codecProfile == MFX_PROFILE_AVC_MULTIVIEW_HIGH)) &&
+                (core->GetVAType() == MFX_HW_VAAPI || core->GetHWType() >= MFX_HW_PTL))
+            MFX_RETURN(MFX_ERR_UNSUPPORTED);
+
         if (core->GetVAType() == MFX_HW_VAAPI)
         {
-            int codecProfile = in->mfx.CodecProfile & 0xFF;
-            if (    (codecProfile == MFX_PROFILE_AVC_STEREO_HIGH) ||
-                    (codecProfile == MFX_PROFILE_AVC_MULTIVIEW_HIGH))
-                MFX_RETURN(MFX_ERR_UNSUPPORTED);
-
 #ifdef MFX_ENABLE_SVC_VIDEO_DECODE
             if (    (codecProfile == MFX_PROFILE_AVC_SCALABLE_BASELINE) ||
                     (codecProfile == MFX_PROFILE_AVC_SCALABLE_HIGH) )
