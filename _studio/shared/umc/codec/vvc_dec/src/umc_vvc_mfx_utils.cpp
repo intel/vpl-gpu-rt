@@ -332,10 +332,10 @@ namespace UMC_VVC_DECODER
             }
         }
 
+        // Field-coded streams (sps_field_seq_flag, reported as FIELD_SINGLE) are not supported.
         switch (in->mfx.FrameInfo.PicStruct)
         {
         case MFX_PICSTRUCT_PROGRESSIVE:
-        case MFX_PICSTRUCT_FIELD_SINGLE:
             break;
         default:
             return false;
@@ -635,10 +635,11 @@ namespace UMC_VVC_DECODER
             {
             case MFX_PICSTRUCT_UNKNOWN:
             case MFX_PICSTRUCT_PROGRESSIVE:
-            case MFX_PICSTRUCT_FIELD_SINGLE:
                 out->mfx.FrameInfo.PicStruct = in->mfx.FrameInfo.PicStruct;
                 break;
             default:
+                // Field-coded streams (FIELD_SINGLE) are not supported.
+                out->mfx.FrameInfo.PicStruct = 0;
                 sts = MFX_ERR_UNSUPPORTED;
                 break;
             }
