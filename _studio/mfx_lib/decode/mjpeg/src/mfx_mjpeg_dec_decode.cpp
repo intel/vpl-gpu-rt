@@ -1076,6 +1076,26 @@ eMFXPlatform MFX_JPEG_Utility::GetPlatform(VideoCORE * core, mfxVideoParam * par
     return platform;
 }
 
+// The hardware decodes baseline DCT 8-bit JPEG only (DXVA MJPEG spec 7: "All MJPEG profiles only support SOF0,
+// baseline DCT", "bitDepth is restricted to the value 8"); the frame size range is 8..16384 (JPEG decoding DDI:
+// "8x8 ... minimum picture size", MinPicWidth/MinPicHeight 8, MaxPicWidth/MaxPicHeight 16384).
+static bool IsJpegParamSupported(mfxVideoParam const* in)
+{
+    if (in->mfx.CodecProfile && in->mfx.CodecProfile != MFX_PROFILE_JPEG_BASELINE)
+        return false;
+
+    for (mfxU16 depth : { in->mfx.FrameInfo.BitDepthLuma, in->mfx.FrameInfo.BitDepthChroma })
+        if (depth && depth != 8)
+            return false;
+
+    const mfxU16 minSize = 8, maxSize = 16384;
+    for (mfxU16 size : { in->mfx.FrameInfo.Width, in->mfx.FrameInfo.Height })
+        if (size && (size < minSize || size > maxSize))
+            return false;
+
+    return true;
+}
+
 bool MFX_JPEG_Utility::IsFormatSupport(mfxVideoParam * in)
 {
     bool support = false;
@@ -1157,6 +1177,9 @@ mfxStatus MFX_JPEG_Utility::Query(VideoCORE *core, mfxVideoParam *in, mfxVideoPa
 
         if ((MFX_PROFILE_JPEG_BASELINE == in->mfx.CodecProfile))
             out->mfx.CodecProfile = in->mfx.CodecProfile;
+
+        if (!IsJpegParamSupported(in))
+            sts = MFX_ERR_UNSUPPORTED;
 
         switch (in->mfx.CodecLevel)
         {
@@ -1389,6 +1412,9 @@ bool MFX_JPEG_Utility::CheckVideoParam(mfxVideoParam *in, eMFXHWType )
        return false;
 
     if (MFX_CODEC_JPEG != in->mfx.CodecId)
+        return false;
+
+    if (!IsJpegParamSupported(in))
         return false;
 
     if (in->mfx.FrameInfo.Width % 16)
