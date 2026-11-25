@@ -711,6 +711,17 @@ mfxStatus VideoDECODEVP9_HW::Query(VideoCORE *p_core, mfxVideoParam *p_in, mfxVi
 
     mfxStatus status = MFX_VPX_Utility::Query(p_core, p_in, p_out, MFX_CODEC_VP9, type);
 
+    // The common VPX query accepts 4:2:2, but Init (CheckFrameInfoCodecs) has no 4:2:2 output format for VP9.
+    if (p_in && (p_in->mfx.FrameInfo.ChromaFormat == MFX_CHROMAFORMAT_YUV422 ||
+                 p_in->mfx.FrameInfo.FourCC == MFX_FOURCC_YUY2 ||
+                 p_in->mfx.FrameInfo.FourCC == MFX_FOURCC_Y210 ||
+                 p_in->mfx.FrameInfo.FourCC == MFX_FOURCC_Y216))
+    {
+        p_out->mfx.FrameInfo.FourCC = 0;
+        p_out->mfx.FrameInfo.ChromaFormat = 0;
+        status = MFX_ERR_UNSUPPORTED;
+    }
+
     if (p_in == NULL)
     {
         p_out->mfx.EnableReallocRequest = 1;

@@ -742,6 +742,15 @@ mfxStatus Query_H265(VideoCORE *core, mfxVideoParam *in, mfxVideoParam *out, eMF
         else
             sts = MFX_ERR_UNSUPPORTED;
 
+        // DecodeHeader reports a 4:0:0 stream as ChromaFormat 0 with no FourCC (CalculateFourcc has no 4:0:0 output
+        // format), so Init would reject it; a zero ChromaFormat alone still means "not set".
+        if (in->mfx.FrameInfo.ChromaFormat == MFX_CHROMAFORMAT_YUV400 && !in->mfx.FrameInfo.FourCC &&
+            in->mfx.FrameInfo.BitDepthLuma && in->mfx.FrameInfo.Width && in->mfx.FrameInfo.Height)
+        {
+            out->mfx.FrameInfo.ChromaFormat = 0;
+            sts = MFX_ERR_UNSUPPORTED;
+        }
+
         if (in->mfx.FrameInfo.Width % 16 == 0 && in->mfx.FrameInfo.Width <= 16384)
             out->mfx.FrameInfo.Width = in->mfx.FrameInfo.Width;
         else
@@ -764,6 +773,7 @@ mfxStatus Query_H265(VideoCORE *core, mfxVideoParam *in, mfxVideoParam *out, eMF
             out->mfx.FrameInfo.Height = 0;
             sts = MFX_ERR_UNSUPPORTED;
         }
+
 
         if (!in->mfx.FrameInfo.Width || (
             in->mfx.FrameInfo.CropX <= in->mfx.FrameInfo.Width &&
