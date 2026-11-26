@@ -387,6 +387,7 @@ std::string DumpContext::dump(const std::string& structName, const mfxExtAVCRefL
     str += structName + ".NumRefIdxL0Active=" + ToString(ExtAVCRefListCtrl.NumRefIdxL0Active) + "\n";
     str += structName + ".NumRefIdxL1Active=" + ToString(ExtAVCRefListCtrl.NumRefIdxL1Active) + "\n";
     str += structName + ".PreferredRefList=" + ToString(ExtAVCRefListCtrl.PreferredRefList) + "\n";
+    static const std::string preferredRefListName = "PreferredRefList: ";
     for (int i = 0; i < 32; i++)
     {
         if (ExtAVCRefListCtrl.PreferredRefList[i].FrameOrder == mfxU32(MFX_FRAMEORDER_UNKNOWN)
@@ -394,9 +395,10 @@ std::string DumpContext::dump(const std::string& structName, const mfxExtAVCRefL
             continue;
 
         str += "i: " + ToString(i) + "\n";
-        str += dump("PreferredRefList: ", *((LongTermRefList *)(&ExtAVCRefListCtrl.PreferredRefList[i]))) + "\n";
+        str += dump(preferredRefListName, *((LongTermRefList *)(&ExtAVCRefListCtrl.PreferredRefList[i]))) + "\n";
     }
     str += structName + ".RejectedRefList=" + ToString(ExtAVCRefListCtrl.RejectedRefList) + "\n";
+    static const std::string rejectedRefListName = "RejectedRefList: ";
     for (int i = 0; i < 16; i++)
     {
         if (ExtAVCRefListCtrl.RejectedRefList[i].FrameOrder == mfxU32(MFX_FRAMEORDER_UNKNOWN)
@@ -404,9 +406,10 @@ std::string DumpContext::dump(const std::string& structName, const mfxExtAVCRefL
             continue;
 
         str += "i: " + ToString(i) + "\n";
-        str += dump("RejectedRefList: ", *((LongTermRefList *)(&ExtAVCRefListCtrl.RejectedRefList[i]))) + "\n";
+        str += dump(rejectedRefListName, *((LongTermRefList *)(&ExtAVCRefListCtrl.RejectedRefList[i]))) + "\n";
     }
     str += structName + ".LongTermRefList=" + ToString(ExtAVCRefListCtrl.LongTermRefList) + "\n";
+    static const std::string longTermRefListName = "LongTermRefList: ";
     for (int i = 0; i < 16; i++)
     {
         if (ExtAVCRefListCtrl.LongTermRefList[i].FrameOrder == mfxU32(MFX_FRAMEORDER_UNKNOWN)
@@ -414,7 +417,7 @@ std::string DumpContext::dump(const std::string& structName, const mfxExtAVCRefL
             continue;
 
         str += "i: " + ToString(i) + "\n";
-        str += dump("LongTermRefList: ", *((LongTermRefList *)(&ExtAVCRefListCtrl.LongTermRefList[i]))) + "\n";
+        str += dump(longTermRefListName, *((LongTermRefList *)(&ExtAVCRefListCtrl.LongTermRefList[i]))) + "\n";
     }
     str += structName + ".ApplyLongTermIdx=" + ToString(ExtAVCRefListCtrl.ApplyLongTermIdx) + "\n";
     str += structName + ".reserved[]=" + DUMP_RESERVED_ARRAY(ExtAVCRefListCtrl.reserved) + "\n";
