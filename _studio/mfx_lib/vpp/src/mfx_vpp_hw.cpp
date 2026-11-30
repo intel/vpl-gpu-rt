@@ -4439,7 +4439,11 @@ mfxStatus VideoVPPHW::SyncTaskSubmission(DdiTask* pTask)
     }
 
     /* in VPP Field Copy mode we just copy field only */
-    mfxU32 imfxFPMode = 0xffffffff;
+    const mfxU32 FP_MODE_UNRESOLVED = 0xffffffff;
+    // Holds the kernel field-processing mode until all branches converge,
+    // then it is incremented once (kernel uses "0" as a valid mode, HW_VPP
+    // doesn't) and decremented again before the kernel call.
+    mfxU32 imfxFPMode = FP_MODE_UNRESOLVED;
     if (m_executeParams.iFieldProcessingMode != 0)
     {
         mfxFrameSurface1 * pInputSurface =
@@ -4494,12 +4498,13 @@ mfxStatus VideoVPPHW::SyncTaskSubmission(DdiTask* pTask)
                 else
                     return MFX_ERR_INVALID_VIDEO_PARAM;
             }
-            imfxFPMode++;
         }
         /* If there is no ExtBuffer in RunTime we can use value from Init() */
         else if ((pInputSurface->Data.NumExtParam == 0) || (pInputSurface->Data.ExtParam == NULL))
         {
-            imfxFPMode = m_executeParams.iFieldProcessingMode;
+            // Init() value is already incremented (0 means disabled, and it is
+            // non-zero here), so convert it back to the kernel mode
+            imfxFPMode = m_executeParams.iFieldProcessingMode - 1;
         }
         else /* So on looks like ExtBuf is present in runtime */
         {
@@ -4529,12 +4534,17 @@ mfxStatus VideoVPPHW::SyncTaskSubmission(DdiTask* pTask)
                         imfxFPMode = FRAME2FRAME;
                 }
             }
-
-            // "-1" to get valid kernel values is done internally
-            // !!! kernel uses "0"  as a "valid" data, but HW_VPP doesn't
-            // to prevent issue we increment here and decrement before kernel call
-            imfxFPMode++;
         }
+
+        // No branch resolved a field-processing mode (e.g. picture structures
+        // without a FIELD_SINGLE side, or a runtime ExtBuf list without a valid
+        // MFX_EXTBUFF_VPP_FIELD_PROCESSING): reject before the increment wraps
+        MFX_CHECK(imfxFPMode != FP_MODE_UNRESOLVED, MFX_ERR_INVALID_VIDEO_PARAM);
+
+        // "-1" to get valid kernel values is done internally
+        // !!! kernel uses "0"  as a "valid" data, but HW_VPP doesn't
+        // to prevent issue we increment here and decrement before kernel call
+        imfxFPMode++;
     }
 
     if (CommonCaps::IsVppSkipQuerySupported(m_pCore->GetHWType(), m_pCore->GetHWDeviceId()) &&
