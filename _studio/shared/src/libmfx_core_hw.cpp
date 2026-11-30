@@ -60,6 +60,14 @@ mfxU32 ChooseProfile(mfxVideoParam const* param, eMFXHWType hwType)
         }
 #endif
         }
+        // High10/High422 streams may carry 8-bit 4:2:0 content (H.264 A.2.5/A.2.6 allow bit_depth 8),
+        // which the REXT decoder can't output (it has no NV12 config); decode it with the regular H264 VLD.
+        if ((param->mfx.CodecProfile == MFX_PROFILE_AVC_HIGH10 ||
+             param->mfx.CodecProfile == MFX_PROFILE_AVC_HIGH_422) &&
+            param->mfx.FrameInfo.FourCC != MFX_FOURCC_NV12)
+        {
+            profile |= VA_PROFILE_REXT | VA_PROFILE_10;
+        }
         break;
 
     case MFX_CODEC_JPEG:
