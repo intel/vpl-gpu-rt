@@ -51,6 +51,9 @@ namespace MfxExtBuffer
 #define EXTBUF(TYPE, ID) {mfxU32(ID), mfxU32(sizeof(TYPE))},
     #include "../mediasdk_structures/ts_ext_buffers_decl.h"
 #undef EXTBUF
+        // Ids that reuse a structure already mapped above (size lookup only)
+        {mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN),  mfxU32(sizeof(mfxExtVideoSignalInfo))},
+        {mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT), mfxU32(sizeof(mfxExtVideoSignalInfo))},
     };
 
     inline mfxU32 IdToSize(mfxU32 Id)

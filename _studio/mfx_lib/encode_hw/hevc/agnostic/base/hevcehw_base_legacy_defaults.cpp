@@ -1933,7 +1933,7 @@ public:
         sps.vui.chroma_sample_loc_type_top_field    = mfxU8(CLI.ChromaSampleLocTypeTopField);
         sps.vui.chroma_sample_loc_type_bottom_field = mfxU8(CLI.ChromaSampleLocTypeBottomField);
 
-        const mfxExtVideoSignalInfo& VSI = ExtBuffer::Get(defPar.mvp);
+        const mfxExtVideoSignalInfo& VSI = GetVsiOutRef(defPar.mvp); // VSI_OUT replaces plain VSI
         sps.vui.video_format                    = mfxU8(VSI.VideoFormat);
         sps.vui.video_full_range_flag           = VSI.VideoFullRange;
         sps.vui.colour_description_present_flag = VSI.ColourDescriptionPresent;

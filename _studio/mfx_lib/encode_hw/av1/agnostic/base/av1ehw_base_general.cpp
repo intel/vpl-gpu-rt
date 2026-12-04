@@ -233,6 +233,24 @@ void General::SetSupported(ParamSupport& blocks)
         MFX_COPY_FIELD(MatrixCoefficients);
     });
 
+    // VSI_OUT: same fields as plain VSI; VSI_IN: only VideoFullRange is used
+    for (mfxU32 id : { mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN), mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT) })
+    {
+        blocks.m_ebCopySupported[id].emplace_back(
+            [](const mfxExtBuffer* pSrc, mfxExtBuffer* pDst) -> void
+        {
+            const auto& buf_src = *(const mfxExtVideoSignalInfo*)pSrc;
+            auto& buf_dst = *(mfxExtVideoSignalInfo*)pDst;
+
+            MFX_COPY_FIELD(VideoFormat);
+            MFX_COPY_FIELD(VideoFullRange);
+            MFX_COPY_FIELD(ColourDescriptionPresent);
+            MFX_COPY_FIELD(ColourPrimaries);
+            MFX_COPY_FIELD(TransferCharacteristics);
+            MFX_COPY_FIELD(MatrixCoefficients);
+        });
+    }
+
 
     blocks.m_ebCopySupported[MFX_EXTBUFF_ALLOCATION_HINTS].emplace_back(
         [](const mfxExtBuffer*, mfxExtBuffer*) -> void
@@ -464,9 +482,13 @@ void General::Query1NoCaps(const FeatureBlocks& blocks, TPushQ1 Push)
     });
 
     Push(BLK_PreCheckExtBuffers
-        , [this, &blocks](const mfxVideoParam& in, mfxVideoParam& out, StorageW&) -> mfxStatus
+        , [this, &blocks](const mfxVideoParam& in, mfxVideoParam& out, StorageW& strg) -> mfxStatus
     {
-        return CheckBuffers(blocks, in, &out);
+        mfxStatus sts = CheckBuffers(blocks, in, &out);
+        MFX_CHECK_STS(sts);
+        // On Reset all VSI buffers are attached internally, the application set is checked in ResetInit
+        MFX_CHECK(strg.Contains(Glob::ResetHint::Key) || GetVsiSet(in) != VSI_SET_INVALID, MFX_ERR_UNSUPPORTED);
+        return sts;
     });
 
     Push(BLK_CopyConfigurable
@@ -894,10 +916,15 @@ void General::InitExternal(const FeatureBlocks& blocks, TPushIE Push)
         , [this, &blocks](const mfxVideoParam&, StorageRW& strg, StorageRW&) -> mfxStatus
     {
         auto& par = Glob::VideoParam::Get(strg);
+        const mfxU32 appVsiSet = GetVsiSet(par);
         for (auto& eb : blocks.m_ebCopySupported)
             par.NewEB(eb.first, false);
 
         par.NewEB(MFX_EXTBUFF_AV1_AUXDATA, false);
+
+        // Reset: VSI buffers are already resolved in ResetInit (VSI_IN + VSI_OUT + plain VSI attached)
+        MFX_CHECK(appVsiSet != VSI_SET_INVALID, MFX_ERR_NONE);
+        SetVsiInOut(par, appVsiSet);
 
         return MFX_ERR_NONE;
     });
@@ -911,7 +938,23 @@ void General::InitExternal(const FeatureBlocks& blocks, TPushIE Push)
     Push(BLK_Query1WithCaps
         , [this, &blocks](const mfxVideoParam& in, StorageRW& strg, StorageRW&) -> mfxStatus
     {
-        return RunQuery1WithCapsQueue(blocks, in, strg);
+        // Plain VSI only application: VSI_OUT is a copy of plain VSI (SetVsiInOut/ResetVsiInOut).
+        // Keep plain VSI in sync with the VSI_OUT corrections and defaults of the checks below.
+        auto& par = Glob::VideoParam::Get(strg);
+        mfxExtVideoSignalInfo& plain = ExtBuffer::Get(par);
+        const mfxExtVideoSignalInfo& out = GetVsiOutRef(par);
+        const bool bSyncPlain = !memcmp(&plain.VideoFormat, &out.VideoFormat, sizeof(plain) - sizeof(plain.Header));
+
+        mfxStatus sts = RunQuery1WithCapsQueue(blocks, in, strg);
+
+        if (bSyncPlain)
+        {
+            const mfxExtBuffer header = plain.Header;
+            plain = out;
+            plain.Header = header;
+        }
+
+        return sts;
     });
 }
 
@@ -1136,6 +1179,9 @@ void General::Reset(const FeatureBlocks& blocks, TPushR Push)
         const mfxExtEncoderResetOption* pResetOpt = ExtBuffer::Get(par);
         hint.Flags = RF_IDR_REQUIRED * (pResetOpt && IsOn(pResetOpt->StartNewSequence));
 
+        const mfxU32 appVsiSet = GetVsiSet(par);
+        MFX_CHECK(appVsiSet != VSI_SET_INVALID, MFX_ERR_INVALID_VIDEO_PARAM);
+
         std::for_each(std::begin(blocks.m_ebCopySupported)
             , std::end(blocks.m_ebCopySupported)
             , [&](decltype(*std::begin(blocks.m_ebCopySupported)) eb) { parNew.NewEB(eb.first, false); });
@@ -1159,6 +1205,8 @@ void General::Reset(const FeatureBlocks& blocks, TPushR Push)
 
             return MFX_ERR_NONE;
         });
+
+        ResetVsiInOut(parOld, parNew, appVsiSet);
 
         auto& qInitExternal = FeatureBlocks::BQ<FeatureBlocks::BQ_InitExternal>::Get(blocks);
         auto sts = RunBlocks(CheckGE<mfxStatus, MFX_ERR_NONE>, qInitExternal, parNew, global, local);
@@ -1208,12 +1256,23 @@ void General::Reset(const FeatureBlocks& blocks, TPushR Push)
             , MFX_ERR_INCOMPATIBLE_VIDEO_PARAM);
 
         auto& sh = Glob::SH::Get(global);
+        // Color signal fields are coded in the sequence header: a change needs a new sequence
+        const auto& ccOld = Glob::SH::Get(init).color_config;
+        const auto& ccNew = sh.color_config;
+        const bool isColorChanged =
+               ccOld.color_range                    != ccNew.color_range
+            || ccOld.color_description_present_flag != ccNew.color_description_present_flag
+            || ccOld.color_primaries                != ccNew.color_primaries
+            || ccOld.transfer_characteristics       != ccNew.transfer_characteristics
+            || ccOld.matrix_coefficients            != ccNew.matrix_coefficients;
+
         bool isSpsChanged = false;
         isSpsChanged = (parOld.mfx.FrameInfo.FrameRateExtN != parNew.mfx.FrameInfo.FrameRateExtN && sh.timing_info_present_flag == 1)
             || (parOld.mfx.FrameInfo.FrameRateExtD != parNew.mfx.FrameInfo.FrameRateExtD && sh.timing_info_present_flag == 1)
             || parOld.mfx.FrameInfo.Height != parNew.mfx.FrameInfo.Height
             || parOld.mfx.FrameInfo.Width != parNew.mfx.FrameInfo.Width
-            || parOld.mfx.CodecLevel != parNew.mfx.CodecLevel;
+            || parOld.mfx.CodecLevel != parNew.mfx.CodecLevel
+            || isColorChanged;
 
         hint.Flags |= RF_SPS_CHANGED * isSpsChanged;
 
@@ -3150,7 +3209,7 @@ void General::SetSH(
 
     sh.timing_info_present_flag         = CO2Flag(CO3.TimingInfoPresent);
 
-    const mfxExtVideoSignalInfo& VSI               = ExtBuffer::Get(par);
+    const mfxExtVideoSignalInfo& VSI               = GetVsiOutRef(par); // VSI_OUT replaces plain VSI
     sh.color_config.color_range                    = VSI.VideoFullRange;
     sh.color_config.color_description_present_flag = VSI.ColourDescriptionPresent;
     sh.color_config.color_primaries                = VSI.ColourPrimaries;
@@ -4235,21 +4294,21 @@ inline void CheckExtParam(
 
 mfxStatus General::CheckColorConfig(mfxVideoParam& par)
 {
+    mfxStatus sts = CheckVsiColorRange(par, VSI_STUDIO_OUTPUT_ONLY);
+    MFX_CHECK(sts >= MFX_ERR_NONE, sts);
+
     mfxU32 changed = 0;
 
-    mfxExtVideoSignalInfo* pVSI = ExtBuffer::Get(par);
-    if (pVSI)
+    // VSI_OUT gets the same field checks as plain VSI (range is checked above)
+    for (mfxU32 id : { mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO), mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT) })
     {
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->VideoFormat, 0, 8, 5);
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->ColourPrimaries, 0, 255, 2);
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->TransferCharacteristics, 0, 255, 2);
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->MatrixCoefficients, 0, 255, 2);
-        changed += CheckOrZero<mfxU16, 0, 1>(pVSI->VideoFullRange);
-        changed += CheckOrZero<mfxU16, 0, 1>(pVSI->ColourDescriptionPresent);
+        auto pVSI = (mfxExtVideoSignalInfo*)ExtBuffer::Get(par, id);
+        if (pVSI)
+            changed += CheckVsiFields(*pVSI);
     }
 
     MFX_CHECK(!changed, MFX_WRN_INCOMPATIBLE_VIDEO_PARAM);
-    return MFX_ERR_NONE;
+    return sts;
 }
 
 void General::CheckQuery0(const ParamSupport& sprt, mfxVideoParam& par)

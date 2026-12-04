@@ -281,6 +281,17 @@ void Legacy::SetSupported(ParamSupport& blocks)
         auto& buf_dst = *(mfxExtVideoSignalInfo*)pDst;
         buf_dst = buf_src;
     });
+    // VSI_OUT: same fields as plain VSI; VSI_IN: only VideoFullRange is used
+    for (mfxU32 id : { mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN), mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT) })
+    {
+        blocks.m_ebCopySupported[id].emplace_back(
+            [](const mfxExtBuffer* pSrc, mfxExtBuffer* pDst) -> void
+        {
+            const auto& buf_src = *(const mfxExtVideoSignalInfo*)pSrc;
+            auto& buf_dst = *(mfxExtVideoSignalInfo*)pDst;
+            buf_dst = buf_src;
+        });
+    }
     blocks.m_ebCopySupported[MFX_EXTBUFF_MBQP].emplace_back(
         [](const mfxExtBuffer* pSrc, mfxExtBuffer* pDst) -> void
     {
@@ -625,9 +636,13 @@ void Legacy::Query1NoCaps(const FeatureBlocks& blocks, TPushQ1 Push)
     });
 
     Push(BLK_PreCheckExtBuffers
-        , [this, &blocks](const mfxVideoParam& in, mfxVideoParam& out, StorageW&) -> mfxStatus
+        , [this, &blocks](const mfxVideoParam& in, mfxVideoParam& out, StorageW& strg) -> mfxStatus
     {
-        return CheckBuffers(blocks, in, &out);
+        mfxStatus sts = CheckBuffers(blocks, in, &out);
+        MFX_CHECK_STS(sts);
+        // On Reset all VSI buffers are attached internally, the application set is checked in Reset
+        MFX_CHECK(strg.Contains(Glob::ResetHint::Key) || GetVsiSet(in) != VSI_SET_INVALID, MFX_ERR_UNSUPPORTED);
+        return sts;
     });
 
     Push(BLK_CopyConfigurable
@@ -964,9 +979,14 @@ void Legacy::InitExternal(const FeatureBlocks& blocks, TPushIE Push)
         , [&blocks](const mfxVideoParam&, StorageRW& strg, StorageRW& local) -> mfxStatus
     {
         auto& par = Glob::VideoParam::Get(strg);
+        const mfxU32 appVsiSet = GetVsiSet(par);
 
         for (auto& eb : blocks.m_ebCopySupported)
             par.NewEB(eb.first, false);
+
+        // Reset: VSI buffers are already resolved in ResetInit (VSI_IN + VSI_OUT + plain VSI attached)
+        if (appVsiSet != VSI_SET_INVALID)
+            SetVsiInOut(par, appVsiSet);
 
         auto& qSD = FeatureBlocks::BQ<FeatureBlocks::BQ_SetDefaults>::Get(blocks);
         return RunBlocks(IgnoreSts, qSD, par, strg, local);
@@ -1334,6 +1354,8 @@ void Legacy::Reset(const FeatureBlocks& blocks, TPushR Push)
 
         hint.Flags = RF_IDR_REQUIRED * (pResetOpt && IsOn(pResetOpt->StartNewSequence));
 
+        const mfxU32 appVsiSet = GetVsiSet(par);
+        MFX_CHECK(appVsiSet != VSI_SET_INVALID, MFX_ERR_INVALID_VIDEO_PARAM);
 
         m_GetMaxRef = [&](const mfxVideoParam& par)
         {
@@ -1367,6 +1389,8 @@ void Legacy::Reset(const FeatureBlocks& blocks, TPushR Push)
 
             return MFX_ERR_NONE;
         });
+
+        ResetVsiInOut(parOld, parNew, appVsiSet);
 
         auto& qInitExternal = FeatureBlocks::BQ<FeatureBlocks::BQ_InitExternal>::Get(blocks);
         auto& qInitInternal = FeatureBlocks::BQ<FeatureBlocks::BQ_InitInternal>::Get(blocks);
@@ -3786,6 +3810,9 @@ mfxStatus Legacy::CheckLevelConstraints(
 mfxStatus Legacy::CheckESPackParam(mfxVideoParam & par, eMFXHWType hw)
 {
     (void)hw;
+    mfxStatus sts = CheckVsiColorRange(par, VSI_STUDIO_OUTPUT_ONLY);
+    MFX_CHECK(sts >= MFX_ERR_NONE, sts);
+
     mfxU32 changed = 0;
     mfxExtCodingOption*     pCO = ExtBuffer::Get(par);
     mfxExtCodingOption2*    pCO2 = ExtBuffer::Get(par);
@@ -3821,14 +3848,11 @@ mfxStatus Legacy::CheckESPackParam(mfxVideoParam & par, eMFXHWType hw)
         changed += CheckTriStateOrZero(pCO2->RepeatPPS);
     }
 
-    if (pVSI)
+    // VSI_OUT gets the same field checks as plain VSI (range is checked in CheckVsiColorRange)
+    for (auto pEB : { pVSI, (mfxExtVideoSignalInfo*)ExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT) })
     {
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->VideoFormat, 0, 8, 5);
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->ColourPrimaries, 0, 255, 2);
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->TransferCharacteristics, 0, 255, 2);
-        changed += CheckRangeOrSetDefault<mfxU16>(pVSI->MatrixCoefficients, 0, 255, 2);
-        changed += CheckOrZero<mfxU16, 0, 1>(pVSI->VideoFullRange);
-        changed += CheckOrZero<mfxU16, 0, 1>(pVSI->ColourDescriptionPresent);
+        if (pEB)
+            changed += CheckVsiFields(*pEB);
     }
 
     if (pCLI)
@@ -3854,7 +3878,7 @@ mfxStatus Legacy::CheckESPackParam(mfxVideoParam & par, eMFXHWType hw)
     }
 
     MFX_CHECK(!changed, MFX_WRN_INCOMPATIBLE_VIDEO_PARAM);
-    return MFX_ERR_NONE;
+    return sts;
 }
 
 mfxStatus Legacy::CheckGPB(mfxVideoParam & par)

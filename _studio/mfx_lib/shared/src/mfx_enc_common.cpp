@@ -25,6 +25,8 @@
 #include <algorithm>
 #include <limits.h>
 #include "mfx_enc_common.h"
+#include "mfx_utils_extbuf.h"
+#include <stdexcept>
 #include "mfx_utils.h"
 #ifdef MFX_ENABLE_ENCTOOLS
 #include "mfxenctools-int.h"
@@ -644,6 +646,124 @@ mfxStatus CheckExtChromaLocInfo(mfxExtChromaLocInfo* chromaLocInfo)
     }
 
     return sts;
+}
+
+mfxU32 GetVsiSet(const mfxVideoParam& par)
+{
+    const mfxU32 set =
+          VSI_SET_IN    * mfxU32(nullptr != MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN))
+        + VSI_SET_OUT   * mfxU32(nullptr != MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT))
+        + VSI_SET_PLAIN * mfxU32(nullptr != MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO));
+    const bool bValid = (set == VSI_SET_NONE || set == VSI_SET_PLAIN || set == VSI_SET_IN_OUT);
+    return bValid ? set : mfxU32(VSI_SET_INVALID);
+}
+
+mfxExtVideoSignalInfo* GetVsiIn(const mfxVideoParam& par)
+{
+    return (mfxExtVideoSignalInfo*)MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN);
+}
+
+mfxExtVideoSignalInfo* GetVsiOut(const mfxVideoParam& par)
+{
+    auto pOut = (mfxExtVideoSignalInfo*)MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT);
+    return pOut ? pOut : (mfxExtVideoSignalInfo*)MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO);
+}
+
+const mfxExtVideoSignalInfo& GetVsiOutRef(const mfxVideoParam& par)
+{
+    const mfxExtVideoSignalInfo* pOut = GetVsiOut(par);
+    if (!pOut)
+        throw std::logic_error("ext. buffer expected to be always attached");
+    return *pOut;
+}
+
+bool IsRgbFourCC(mfxU32 fourCC)
+{
+    return fourCC == MFX_FOURCC_RGB4 || fourCC == MFX_FOURCC_BGR4 || fourCC == MFX_FOURCC_A2RGB10;
+}
+
+bool IsBT2020RgbPath(mfxU32 fourCC, const mfxExtVideoSignalInfo* pOut)
+{
+    return fourCC == MFX_FOURCC_A2RGB10 && pOut
+        && pOut->MatrixCoefficients == MFX_TRANSFERMATRIX_BT2020;
+}
+
+mfxU32 ToDdiStudioFlag(mfxU16 videoFullRange)
+{
+    return !videoFullRange;
+}
+
+mfxU32 CheckVsiFields(mfxExtVideoSignalInfo& vsi)
+{
+    using mfx::options::CheckRangeOrSetDefault;
+    using mfx::options::CheckOrZero;
+    mfxU32 changed = 0;
+    changed += CheckRangeOrSetDefault<mfxU16>(vsi.VideoFormat, 0, 8, 5);
+    changed += CheckRangeOrSetDefault<mfxU16>(vsi.ColourPrimaries, 0, 255, 2);
+    changed += CheckRangeOrSetDefault<mfxU16>(vsi.TransferCharacteristics, 0, 255, 2);
+    changed += CheckRangeOrSetDefault<mfxU16>(vsi.MatrixCoefficients, 0, 255, 2);
+    changed += CheckOrZero<mfxU16, 0, 1>(vsi.VideoFullRange);
+    changed += CheckOrZero<mfxU16, 0, 1>(vsi.ColourDescriptionPresent);
+    return changed;
+}
+
+mfxStatus CheckVsiColorRange(mfxVideoParam& par, bool bStudioOutputOnly)
+{
+    const mfxU32                 fourCC = par.mfx.FrameInfo.FourCC;
+    const mfxExtVideoSignalInfo* pIn    = GetVsiIn(par);
+    mfxExtVideoSignalInfo*       pOut   = GetVsiOut(par);
+    const bool                   bRgb   = IsRgbFourCC(fourCC);
+
+    MFX_CHECK(!(pIn && pIn->VideoFullRange > 1), MFX_ERR_UNSUPPORTED);
+    MFX_CHECK(!(pOut && pOut->VideoFullRange > 1), MFX_ERR_UNSUPPORTED);
+    // Studio range RGB input is supported on the BT2020 path only
+    MFX_CHECK(!(bRgb && pIn && !pIn->VideoFullRange && !IsBT2020RgbPath(fourCC, pOut)), MFX_ERR_UNSUPPORTED);
+
+    // Full range output for RGB input is not supported: correct to studio range
+    const bool bCorrect = bStudioOutputOnly && bRgb && pOut && pOut->VideoFullRange;
+    if (bCorrect)
+        pOut->VideoFullRange = 0;
+
+    MFX_CHECK(!bCorrect, MFX_WRN_INCOMPATIBLE_VIDEO_PARAM);
+    return MFX_ERR_NONE;
+}
+
+void SetVsiInOut(mfxVideoParam& par, mfxU32 appVsiSet)
+{
+    auto pIn    = GetVsiIn(par);
+    auto pOut   = (mfxExtVideoSignalInfo*)MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT);
+    auto pPlain = (mfxExtVideoSignalInfo*)MfxExtBuffer::Get(par, MFX_EXTBUFF_VIDEO_SIGNAL_INFO);
+
+    if (!(pIn && pOut && pPlain))
+        return;
+
+    if (appVsiSet == VSI_SET_PLAIN)
+    {
+        *pOut = *pPlain;
+        pOut->Header.BufferId = MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT;
+    }
+
+    // no VSI or plain VSI only: full range input, VSI_OUT stays as attached/copied (zero = studio range)
+    if (appVsiSet == VSI_SET_NONE || appVsiSet == VSI_SET_PLAIN)
+        pIn->VideoFullRange = 1;
+}
+
+void ResetVsiInOut(const mfxVideoParam& parOld, mfxVideoParam& parNew, mfxU32 appVsiSet)
+{
+    if (appVsiSet != VSI_SET_NONE)
+    {
+        SetVsiInOut(parNew, appVsiSet);
+        return;
+    }
+
+    // no VSI buffers on Reset: keep VSI_IN/VSI_OUT from Init
+    for (mfxU32 id : { mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN), mfxU32(MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT) })
+    {
+        auto pOld = (const mfxExtVideoSignalInfo*)MfxExtBuffer::Get(parOld, id);
+        auto pNew = (mfxExtVideoSignalInfo*)MfxExtBuffer::Get(parNew, id);
+        if (pOld && pNew)
+            *pNew = *pOld;
+    }
 }
 
 typedef std::remove_reference<decltype (mfxExtEncoderROI::ROI[0])>::type RectData;

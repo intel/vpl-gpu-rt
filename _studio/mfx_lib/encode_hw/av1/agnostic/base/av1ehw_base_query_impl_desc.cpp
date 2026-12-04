@@ -79,6 +79,8 @@ void QueryImplDesc::QueryImplsDescription(const FeatureBlocks& blocks, TPushQID 
         {
             MFX_EXTBUFF_CODING_OPTION_SPSPPS
             , MFX_EXTBUFF_VIDEO_SIGNAL_INFO
+            , MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN
+            , MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT
             , MFX_EXTBUFF_CODING_OPTION2
             , MFX_EXTBUFF_ENCODER_CAPABILITY
             , MFX_EXTBUFF_ENCODER_RESET_OPTION

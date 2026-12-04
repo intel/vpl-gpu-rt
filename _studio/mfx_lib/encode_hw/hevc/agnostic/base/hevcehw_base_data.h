@@ -28,6 +28,7 @@
 #include "ehw_resources_pool.h"
 #include "ehw_device.h"
 #include "ehw_task_manager.h"
+#include "mfx_enc_common.h"
 #if defined(MFX_ENABLE_ENCTOOLS_BASE)
 #include "mfxenctools-int.h"
 #endif

@@ -27,6 +27,7 @@
 #include "av1ehw_ddi.h"
 #include "ehw_device.h"
 #include "ehw_task_manager.h"
+#include "mfx_enc_common.h"
 #include <vector>
 #include <set>
 

@@ -100,6 +100,43 @@ mfxExtChromaLocInfo* GetExtChromaLocInfo(mfxExtBuffer** ebuffers, mfxU32 nbuffer
 mfxStatus CheckExtVideoSignalInfo(mfxExtVideoSignalInfo * videoSignalInfo);
 mfxStatus CheckExtChromaLocInfo(mfxExtChromaLocInfo* chromaLocInfo);
 
+// RGB->YUV color range control (mfxExtVideoSignalInfo IN/OUT), shared by the AV1 and HEVC encoders.
+// Accepted application buffer sets: none, plain VSI alone, or VSI_IN + VSI_OUT together.
+// After Init/Reset VSI_OUT replaces every internal use of plain VSI,
+// VSI_IN contributes only VideoFullRange.
+
+enum VsiSet : mfxU32
+{
+    VSI_SET_NONE      = 0
+    , VSI_SET_IN      = 1
+    , VSI_SET_OUT     = 2
+    , VSI_SET_IN_OUT  = VSI_SET_IN | VSI_SET_OUT
+    , VSI_SET_PLAIN   = 4
+    , VSI_SET_INVALID = 8
+};
+
+// Full range output for RGB input is not supported on Linux
+constexpr bool VSI_STUDIO_OUTPUT_ONLY = true;
+
+mfxU32 GetVsiSet(const mfxVideoParam& par);
+mfxExtVideoSignalInfo* GetVsiIn(const mfxVideoParam& par);
+// Effective output signal info: VSI_OUT, or plain VSI when VSI_OUT is not attached (Query)
+mfxExtVideoSignalInfo* GetVsiOut(const mfxVideoParam& par);
+// Throws std::logic_error when neither VSI_OUT nor plain VSI is attached
+const mfxExtVideoSignalInfo& GetVsiOutRef(const mfxVideoParam& par);
+
+bool IsRgbFourCC(mfxU32 fourCC);
+// The only path where studio range RGB input is supported: A2RGB10 + BT2020 matrix
+bool IsBT2020RgbPath(mfxU32 fourCC, const mfxExtVideoSignalInfo* pOut);
+// mfxExtVideoSignalInfo::VideoFullRange (1 = full) -> DDI studio range flag (1 = studio).
+// The only place where the range polarity is inverted.
+mfxU32 ToDdiStudioFlag(mfxU16 videoFullRange);
+// Field checks applied to plain VSI and VSI_OUT; returns the number of corrected fields
+mfxU32 CheckVsiFields(mfxExtVideoSignalInfo& vsi);
+mfxStatus CheckVsiColorRange(mfxVideoParam& par, bool bStudioOutputOnly);
+void SetVsiInOut(mfxVideoParam& par, mfxU32 appVsiSet);
+void ResetVsiInOut(const mfxVideoParam& parOld, mfxVideoParam& parNew, mfxU32 appVsiSet);
+
 inline mfxI32 min4(mfxI32 a, mfxI32 b,mfxI32 c,mfxI32 d)
 {
     if (a>b)

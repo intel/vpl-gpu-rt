@@ -93,6 +93,8 @@ void QueryImplDesc::QueryImplsDescription(const FeatureBlocks& blocks, TPushQID 
             , MFX_EXTBUFF_MBQP
             , MFX_EXTBUFF_DIRTY_RECTANGLES
             , MFX_EXTBUFF_PRED_WEIGHT_TABLE
+            , MFX_EXTBUFF_VIDEO_SIGNAL_INFO_IN
+            , MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT
         };
 #endif
         struct Config
