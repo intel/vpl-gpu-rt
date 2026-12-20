@@ -311,11 +311,19 @@ mfxStatus DeviceVAAPI::Init(
 
     if (bNeedCreateContext)
     {
-        std::transform(
-            recResponse.mids
-            , recResponse.mids + recResponse.NumFrameActual
-            , rec.begin()
-            , [this](mfxMemId mid) { return GetVASurface(mid); });
+        // Backends that create the encode context without a reconstructed pool
+        // (e.g. an all-intra VAAPI path) pass a zero-initialized
+        // mfxFrameAllocResponse, so mids is NULL while rec is empty. Only walk
+        // mids when it actually points at a pool; otherwise rec stays empty and
+        // vaCreateContext is issued with zero render targets.
+        if (recResponse.mids && recResponse.NumFrameActual)
+        {
+            std::transform(
+                recResponse.mids
+                , recResponse.mids + recResponse.NumFrameActual
+                , rec.begin()
+                , [this](mfxMemId mid) { return GetVASurface(mid); });
+        }
 
         MFX_CHECK(std::find(rec.begin(), rec.end(), VA_INVALID_SURFACE) == rec.end(), MFX_ERR_DEVICE_FAILED);
 
