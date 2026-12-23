@@ -2544,8 +2544,9 @@ mfxStatus VideoVPPHW::CheckFormatLimitation(mfxU32 filter, mfxU32 format, mfxU32
 #endif
         case MFX_EXTBUFF_VPP_AI_FRAME_INTERPOLATION:
             // The wider format set comes from the pre/post FC of the driver backend. Platform
-            // capability only: a session takes that path only if the app also supplied a
-            // timestep schedule. Otherwise the OCL backend runs and stays NV12-only.
+            // capability only: on a platform that also has OCL, a session takes that path only
+            // if the app supplied a timestep schedule. Otherwise the OCL backend runs and stays
+            // NV12-only.
             if (VppCaps::IsAIFrameInterpolationSupportedDriver(platform))
             {
                 MFX_RETURN(CheckFormatLimitation(
@@ -5674,14 +5675,15 @@ mfxStatus ValidateParams(mfxVideoParam *par, mfxVppCaps *caps, VideoCORE *core, 
         case MFX_EXTBUFF_VPP_AI_FRAME_INTERPOLATION:
         {
             // The only admission point for AI VFI: an explicit timestep schedule needs the
-            // driver backend, a multiplier-only request the OCL one. A platform carrying just
-            // one of the two rejects the request the other would have handled.
+            // driver backend. A multiplier-only request runs on OCL where it exists, otherwise
+            // on the driver backend with a uniform schedule, see DriverVideoFrameInterpolation::IsEnabled().
             const mfxExtBuffer* extFi    = (const mfxExtBuffer*)data;
             const eMFXHWType    platform = core->GetHWType();
 
             const bool supported = VppCaps::HasAIFrameInterpolationUserTimesteps(extFi)
                 ? VppCaps::IsAIFrameInterpolationSupportedDriver(platform)
-                : VppCaps::IsAIFrameInterpolationSupportedOcl(platform);
+                : (VppCaps::IsAIFrameInterpolationSupportedOcl(platform) ||
+                   VppCaps::IsAIFrameInterpolationSupportedDriver(platform));
 
             if (!supported)
             {
