@@ -4345,7 +4345,7 @@ mfxStatus ImplementationAvc::AsyncRoutine(mfxBitstream * bs)
             {
                 mfxU32 fieldId = task->m_fid[f];
 
-                mfxU16 recovery_frame_cnt = (mfxU16)std::count_if(m_reordering.begin(), m_reordering.end(), [](DdiTask task_item) {return task_item.m_type[0] & MFX_FRAMETYPE_REF; });
+                mfxU16 recovery_frame_cnt = (mfxU16)std::count_if(m_reordering.begin(), m_reordering.end(), [](DdiTask const & task_item) {return task_item.m_type[0] & MFX_FRAMETYPE_REF; });
                 if (!IsOn(extOpt.FramePicture))
                     recovery_frame_cnt *= 2; // assume that both paired fields are or aren't reference.
                 PrepareSeiMessageBuffer(m_video, *task, fieldId, m_sei, recovery_frame_cnt);
@@ -4894,7 +4894,7 @@ mfxStatus ImplementationAvc::EncodeFrameCheckNormalWay(
         UMC::AutomaticUMCMutex guard(m_listMutex);
 
         m_free.front().m_yuv  = surface;
-        m_free.front().m_ctrl = *ctrl;
+        m_free.front().SetCtrl(*ctrl);
         m_free.front().m_type = ExtendFrameType(ctrl->FrameType);
 
         m_free.front().m_extFrameTag = surface->Data.FrameOrder;
