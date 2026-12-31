@@ -952,6 +952,140 @@ namespace MfxHwH264Encode
 #endif
 
 
+    class OwnedPayloads
+    {
+    public:
+        OwnedPayloads() = default;
+
+        OwnedPayloads(OwnedPayloads const & other)
+        {
+            CopyFrom(other);
+        }
+
+        OwnedPayloads & operator=(OwnedPayloads const & other)
+        {
+            if (this != &other)
+                CopyFrom(other);
+            return *this;
+        }
+
+        OwnedPayloads(OwnedPayloads && other) noexcept
+        {
+            MoveFrom(std::move(other));
+        }
+
+        OwnedPayloads & operator=(OwnedPayloads && other) noexcept
+        {
+            if (this != &other)
+                MoveFrom(std::move(other));
+            return *this;
+        }
+
+        void Clear() noexcept
+        {
+            m_ptrs.clear();
+            m_headers.clear();
+            m_buffers.clear();
+        }
+
+        void Assign(mfxPayload const * const * srcPayloads, mfxU16 numPayload)
+        {
+            if (!srcPayloads || numPayload == 0)
+            {
+                Clear();
+                return;
+            }
+
+            std::vector<mfxPayload>         headers(numPayload);
+            std::vector<std::vector<mfxU8>> buffers(numPayload);
+            std::vector<mfxPayload const *> ptrs(numPayload, nullptr);
+
+            for (mfxU16 i = 0; i < numPayload; ++i)
+            {
+                mfxPayload const * src = srcPayloads[i];
+                if (!src)
+                    continue;
+
+                headers[i] = *src;
+                size_t const reqBytes  = (static_cast<size_t>(src->NumBit) + 7u) / 8u;
+                size_t const copyBytes = std::min<size_t>(reqBytes, static_cast<size_t>(src->BufSize));
+                if (src->Data && copyBytes > 0)
+                {
+                    buffers[i].assign(src->Data, src->Data + copyBytes);
+                    headers[i].Data    = buffers[i].data();
+                    headers[i].BufSize = static_cast<mfxU16>(copyBytes);
+                    headers[i].NumBit  = static_cast<mfxU32>(
+                        std::min<size_t>(static_cast<size_t>(src->NumBit), 8u * copyBytes));
+                }
+                else
+                {
+                    headers[i].Data    = nullptr;
+                    headers[i].BufSize = 0;
+                    headers[i].NumBit  = 0;
+                }
+                ptrs[i] = &headers[i];
+            }
+
+            m_headers.swap(headers);
+            m_buffers.swap(buffers);
+            m_ptrs.swap(ptrs);
+        }
+
+        mfxPayload const * const * Data() const noexcept
+        {
+            return m_ptrs.empty() ? nullptr : m_ptrs.data();
+        }
+
+        mfxU16 Size() const noexcept
+        {
+            return static_cast<mfxU16>(m_ptrs.size());
+        }
+
+    private:
+        void RebindPointers() noexcept
+        {
+            for (size_t i = 0; i < m_ptrs.size(); ++i)
+            {
+                if (m_ptrs[i] != nullptr)
+                {
+                    m_headers[i].Data = m_buffers[i].empty() ? nullptr : m_buffers[i].data();
+                    m_ptrs[i] = &m_headers[i];
+                }
+            }
+        }
+
+        void CopyFrom(OwnedPayloads const & other)
+        {
+            std::vector<mfxPayload>         headers(other.m_headers);
+            std::vector<std::vector<mfxU8>> buffers(other.m_buffers);
+            std::vector<mfxPayload const *> ptrs(other.m_ptrs.size(), nullptr);
+            for (size_t i = 0; i < other.m_ptrs.size(); ++i)
+            {
+                if (other.m_ptrs[i] != nullptr)
+                {
+                    headers[i].Data = buffers[i].empty() ? nullptr : buffers[i].data();
+                    ptrs[i] = &headers[i];
+                }
+            }
+            m_headers.swap(headers);
+            m_buffers.swap(buffers);
+            m_ptrs.swap(ptrs);
+        }
+
+        void MoveFrom(OwnedPayloads && other) noexcept
+        {
+            m_headers = std::move(other.m_headers);
+            m_buffers = std::move(other.m_buffers);
+            m_ptrs    = std::move(other.m_ptrs);
+            RebindPointers();
+            other.Clear();
+        }
+
+        std::vector<mfxPayload>         m_headers;
+        std::vector<std::vector<mfxU8>> m_buffers;
+        std::vector<mfxPayload const *> m_ptrs;
+    };
+
     class DdiTask : public Reconstruct
     {
     public:
@@ -1207,7 +1341,32 @@ namespace MfxHwH264Encode
                 (IsOn(extOpt.VuiNalHrdParameters) || IsOn(extOpt.VuiVclHrdParameters)));
         }
 
+        void SetCtrl(mfxEncodeCtrl const & ctrl)
+        {
+            mfxPayload const * const * const srcPayloads = ctrl.Payload;
+            mfxU16 const                     numPayload  = ctrl.NumPayload;
+
+            m_ctrl = ctrl;
+            // Deep-copy user SEI payloads so they remain valid even after the input
+            // system-memory surface is unlocked (OnLookaheadSubmitted) and the caller
+            // releases ctrl.Payload before PrepareSeiMessageBuffer runs.
+            m_ctrl.Payload    = nullptr;
+            m_ctrl.NumPayload = 0;
+            m_payloads.Assign(srcPayloads, numPayload);
+        }
+
+        mfxPayload const * const * GetPayloads() const
+        {
+            return m_payloads.Data();
+        }
+
+        mfxU16 GetNumPayloads() const
+        {
+            return m_payloads.Size();
+        }
+
         mfxEncodeCtrl   m_ctrl;
+        OwnedPayloads   m_payloads;
         DdiTask *       m_pushed;         // task which was pushed to queue when this task was chosen for encoding
         Pair<mfxU8>     m_type;           // encoding type (one for each field)
         mfxI16          m_QPdelta;

@@ -3636,6 +3636,23 @@ namespace
             return extPtGlobal;
         }
     }
+    bool HasValidUserPayload(
+        mfxPayload const * const * payloads,
+        mfxU16                     numPayload,
+        mfxU32                     fieldPicFlag,
+        mfxU32                     secondFieldPicFlag)
+    {
+        if (!payloads)
+            return false;
+
+        for (mfxU32 i = secondFieldPicFlag; i < numPayload; i += 1 + fieldPicFlag)
+        {
+            mfxPayload const * pl = payloads[i];
+            if (pl != nullptr && pl->Data != nullptr && pl->NumBit >= 8)
+                return true;
+        }
+        return false;
+    }
 };
 
 void MfxHwH264Encode::PrepareSeiMessageBuffer(
@@ -3655,9 +3672,11 @@ void MfxHwH264Encode::PrepareSeiMessageBuffer(
     mfxU32 secondFieldPicFlag = (task.GetFirstField() != fieldId);
     mfxU32 idrPicFlag         = (task.m_type[fieldId] & MFX_FRAMETYPE_IDR);
     mfxU32 isIPicture         = (task.m_type[fieldId] & MFX_FRAMETYPE_I);
+    mfxPayload const * const * payloads = task.GetPayloads();
+    mfxU16                     numPayload = task.GetNumPayloads();
     mfxU32 recoveryPoint      = IsRecoveryPointSeiMessagePresent(
-        task.m_ctrl.Payload,
-        task.m_ctrl.NumPayload,
+        payloads,
+        numPayload,
         GetPayloadLayout(fieldPicFlag, secondFieldPicFlag));
 
     mfxU32 needRecoveryPointSei = (extOpt.RecoveryPointSEI == MFX_CODINGOPTION_ON &&
@@ -3685,7 +3704,7 @@ void MfxHwH264Encode::PrepareSeiMessageBuffer(
         needBufferingPeriod = needPicTimingSei = 0; // in CQP HRD mode application inserts BP and PT SEI itself
 
     mfxU32 needAtLeastOneSei =
-        (task.m_ctrl.NumPayload > secondFieldPicFlag && task.m_ctrl.Payload != nullptr && task.m_ctrl.Payload[secondFieldPicFlag] != 0) ||
+        HasValidUserPayload(payloads, numPayload, fieldPicFlag, secondFieldPicFlag) ||
         (fillerSize > 0)    ||
         needBufferingPeriod ||
         needPicTimingSei    ||
@@ -3741,16 +3760,17 @@ void MfxHwH264Encode::PrepareSeiMessageBuffer(
     }
 
     // user-defined messages
-    if (task.m_ctrl.Payload != nullptr)
+    if (payloads != nullptr)
     {
-        for (mfxU32 i = secondFieldPicFlag; i < task.m_ctrl.NumPayload; i = i + 1 + fieldPicFlag)
+        for (mfxU32 i = secondFieldPicFlag; i < numPayload; i = i + 1 + fieldPicFlag)
         {
-            if (task.m_ctrl.Payload[i] != nullptr)
+            mfxPayload const * pl = payloads[i];
+            if (pl != nullptr && pl->Data != nullptr && pl->NumBit >= 8)
             {
                 if (IsOff(extOpt.SingleSeiNalUnit))
                     writer.PutRawBytes(SEI_STARTCODE, SEI_STARTCODE + sizeof(SEI_STARTCODE));
-                for (mfxU32 b = 0; b < task.m_ctrl.Payload[i]->NumBit / 8; b++)
-                    writer.PutBits(task.m_ctrl.Payload[i]->Data[b], 8);
+                for (mfxU32 b = 0; b < pl->NumBit / 8; b++)
+                    writer.PutBits(pl->Data[b], 8);
                 if (IsOff(extOpt.SingleSeiNalUnit))
                     writer.PutTrailingBits();
             }
@@ -3825,9 +3845,11 @@ void MfxHwH264Encode::PrepareSeiMessageBufferDepView(
     mfxU32 fieldPicFlag       = (task.GetPicStructForEncode() != MFX_PICSTRUCT_PROGRESSIVE);
     mfxU32 secondFieldPicFlag = (task.GetFirstField() != fieldId);
     mfxU32 idrPicFlag         = (task.m_type[fieldId] & MFX_FRAMETYPE_IDR);
+    mfxPayload const * const * payloads = task.GetPayloads();
+    mfxU16                     numPayload = task.GetNumPayloads();
     mfxU32 recoveryPoint      = IsRecoveryPointSeiMessagePresent(
-        task.m_ctrl.Payload,
-        task.m_ctrl.NumPayload,
+        payloads,
+        numPayload,
         GetPayloadLayout(fieldPicFlag, secondFieldPicFlag));
 
     mfxU32 needCpbRemovalDelay = idrPicFlag || recoveryPoint;
@@ -3851,7 +3873,7 @@ void MfxHwH264Encode::PrepareSeiMessageBufferDepView(
         needMvcNestingSei |= (fillerSize != 0);
 
     mfxU32 needNotNestingSei =
-        (task.m_ctrl.Payload && task.m_ctrl.NumPayload > 0) ||
+        HasValidUserPayload(payloads, numPayload, fieldPicFlag, secondFieldPicFlag) ||
         (fillerSize > 0 && IsOff(extOpt.ViewOutput)) ||
         needMarkingRepetitionSei;
 
@@ -3911,16 +3933,17 @@ void MfxHwH264Encode::PrepareSeiMessageBufferDepView(
         writer.PutRawBytes(SEI_STARTCODE, SEI_STARTCODE + sizeof(SEI_STARTCODE));
 
     // user-defined messages
-    if (task.m_ctrl.Payload != nullptr)
+    if (payloads != nullptr)
     {
-        for (mfxU32 i = secondFieldPicFlag; i < task.m_ctrl.NumPayload; i = i + 1 + fieldPicFlag)
+        for (mfxU32 i = secondFieldPicFlag; i < numPayload; i = i + 1 + fieldPicFlag)
         {
-            if (task.m_ctrl.Payload[i] != nullptr)
+            mfxPayload const * pl = payloads[i];
+            if (pl != nullptr && pl->Data != nullptr && pl->NumBit >= 8)
             {
                 if (IsOff(extOpt.SingleSeiNalUnit))
                     writer.PutRawBytes(SEI_STARTCODE, SEI_STARTCODE + sizeof(SEI_STARTCODE));
-                for (mfxU32 b = 0; b < task.m_ctrl.Payload[i]->NumBit / 8; b++)
-                    writer.PutBits(task.m_ctrl.Payload[i]->Data[b], 8);
+                for (mfxU32 b = 0; b < pl->NumBit / 8; b++)
+                    writer.PutBits(pl->Data[b], 8);
                 if (IsOff(extOpt.SingleSeiNalUnit))
                     writer.PutTrailingBits();
             }
@@ -3969,7 +3992,7 @@ void MfxHwH264Encode::PrepareSeiMessageBufferDepView(
     mfxU32 seiSizeMVC = writer.GetNumBits() / 8;
     mfxU32 seiSizeAVC = 0;
     mfxU32 needAtLeastOneSei =
-        task.m_ctrl.Payload && task.m_ctrl.NumPayload > 0 ||
+        HasValidUserPayload(payloads, numPayload, fieldPicFlag, secondFieldPicFlag) ||
         fillerSize > 0      ||
         needBufferingPeriod ||
         needPicTimingSei    ||
@@ -4015,16 +4038,17 @@ void MfxHwH264Encode::PrepareSeiMessageBufferDepView(
     }
 
     // user-defined messages
-    if (task.m_ctrl.Payload != nullptr)
+    if (payloads != nullptr)
     {
-        for (mfxU32 i = secondFieldPicFlag; i < task.m_ctrl.NumPayload; i = i + 1 + fieldPicFlag)
+        for (mfxU32 i = secondFieldPicFlag; i < numPayload; i = i + 1 + fieldPicFlag)
         {
-            if (task.m_ctrl.Payload[i] != nullptr)
+            mfxPayload const * pl = payloads[i];
+            if (pl != nullptr && pl->Data != nullptr && pl->NumBit >= 8)
             {
                 if (IsOff(extOpt.SingleSeiNalUnit))
                     writerAVC.PutRawBytes(SEI_STARTCODE, SEI_STARTCODE + sizeof(SEI_STARTCODE));
-                for (mfxU32 b = 0; b < task.m_ctrl.Payload[i]->NumBit / 8; b++)
-                    writerAVC.PutBits(task.m_ctrl.Payload[i]->Data[b], 8);
+                for (mfxU32 b = 0; b < pl->NumBit / 8; b++)
+                    writerAVC.PutBits(pl->Data[b], 8);
                 if (IsOff(extOpt.SingleSeiNalUnit))
                     writerAVC.PutTrailingBits();
             }
