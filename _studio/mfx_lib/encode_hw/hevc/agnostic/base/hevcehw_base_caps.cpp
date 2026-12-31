@@ -176,22 +176,6 @@ void Caps::Query1NoCaps(const FeatureBlocks& /*blocks*/, TPushQ1 Push)
             return MFX_ERR_NONE;
         });
 
-        defaults.GetSPS.Push([](
-            Defaults::TGetSPS::TExt prev
-            , const Defaults::Param& defPar
-            , const Base::VPS& vps
-            , Base::SPS& sps)
-        {
-            auto sts = prev(defPar, vps, sps);
-
-            if (sps.temporal_mvp_enabled_flag)
-            {
-                sps.temporal_mvp_enabled_flag = (defPar.mvp.mfx.TargetUsage < 6);
-            }
-
-            return sts;
-        });
-
         defaults.GetGopRefDist.Push([](
             Base::Defaults::TChain<mfxU16>::TExt
             , const Defaults::Param& par)
